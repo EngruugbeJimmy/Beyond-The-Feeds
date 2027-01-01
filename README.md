@@ -41,15 +41,22 @@ JavaScript dependencies are needed for this milestone.
 3. Check and start the local services:
 
 	```sh
+	make help
 	make infra-config
 	make infra-up
+	make infra-status
 	```
 
 The Compose stack currently contains PostgreSQL and Redis only. Published ports
 bind to `127.0.0.1`; this is a local development setup, not a production
-deployment. `make infra-down` stops the services and preserves the PostgreSQL
-volume. See [environment conventions](docs/development/environment.md) for
-configuration rules.
+deployment. PostgreSQL is available from the host at `localhost:5432` by
+default (database `beyond_the_feeds`, user `btf_local`), and Redis is at
+`localhost:6379` by default. Change the PostgreSQL and Redis host ports with
+`POSTGRES_PORT` and `REDIS_PORT` in `.env`. Compose services use `postgres:5432`
+and `redis:6379` for container-to-container connections. `make infra-logs`
+follows service logs and `make infra-down` stops services without deleting the
+PostgreSQL volume. See [environment conventions](docs/development/environment.md)
+for configuration, persistence, and troubleshooting details.
 
 ## Architecture and engineering
 
