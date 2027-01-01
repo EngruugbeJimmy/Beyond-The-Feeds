@@ -85,3 +85,41 @@ The configured PostgreSQL initialization user is for local database setup and
 administration. It is not intended as the future API runtime user. A separate
 least-privilege PostgreSQL application role must be introduced before API
 database integration. This milestone does not add role initialization scripts.
+
+## API application settings
+
+The API uses one Pydantic Settings model with a `BTF_` prefix and a cached
+`get_settings()` factory. Configuration is validated when the settings object
+is first created; no database or Redis connection is made during validation.
+See [apps/api/README.md](../../apps/api/README.md) for the package test command.
+
+`BTF_ENVIRONMENT` selects `local`, `test`, `staging`, or `production`. The
+default is `local`. In local mode, the API reads the repository-root `.env` at
+an absolute path derived from its source location, regardless of the process
+working directory. Process environment values take precedence over dotenv
+values. In `test`, `staging`, and `production`, dotenv loading is disabled;
+tests should inject settings or environment variables directly. Do not add
+environment-specific dotenv files.
+
+| Setting group | Variables | Initial behavior |
+| --- | --- | --- |
+| Application | `BTF_ENVIRONMENT`, `BTF_APP_NAME`, `BTF_APP_VERSION`, `BTF_LOG_LEVEL` | Environment and metadata have safe local defaults; log level is validated. |
+| API | `BTF_API_HOST`, `BTF_API_PORT` | Defaults to `127.0.0.1:8000`; no server is started by this package yet. |
+| PostgreSQL runtime | `BTF_DATABASE_HOST`, `BTF_DATABASE_PORT`, `BTF_DATABASE_NAME`, `BTF_DATABASE_USER`, `BTF_DATABASE_PASSWORD` | Host-side defaults are `localhost:5432`; runtime variables are separate from Docker image `POSTGRES_*` initialization settings. Password has no default and is required in staging/production. |
+| Redis runtime | `BTF_REDIS_HOST`, `BTF_REDIS_PORT` | Host-side defaults are `localhost:6379`; validation does not create a client or connect. |
+
+`BTF_DATABASE_USER=btf_app` is the intended future API runtime account name;
+this account has not yet been provisioned in the local PostgreSQL container.
+The PostgreSQL initialization account remains separate and is not the API
+runtime account. The optional local `BTF_DATABASE_PASSWORD` allows settings to
+be constructed without an initialized application database. Supply the actual
+least-privilege runtime account credentials when database integration is
+implemented. Staging and production must receive `BTF_DATABASE_PASSWORD`
+through the process environment or an approved secret manager; no production
+secret belongs in `.env.example` or source control. Secret fields use Pydantic
+`SecretStr` and must not be printed or logged. Validation errors are configured
+to hide input values.
+
+Configuration tests are isolated from the developer's `.env` and need no live
+services. From `apps/api/`, run `python -m pytest`. Tests should use explicit
+settings/environment overrides and never production credentials.
